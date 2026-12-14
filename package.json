@@ -1,0 +1,137 @@
+{
+  "name": "@animark-org/embed",
+  "version": "1.0.0",
+  "description": "Embed interactive Animark diagrams in any page: web component, React, Vue and Markdown plugins",
+  "keywords": [
+    "animark",
+    "embed",
+    "diagram",
+    "architecture",
+    "iframe",
+    "web-component",
+    "react",
+    "vue",
+    "remark",
+    "markdown"
+  ],
+  "license": "ISC",
+  "author": "Animark",
+  "homepage": "https://github.com/animark-org/embed#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/animark-org/embed.git"
+  },
+  "bugs": {
+    "url": "https://github.com/animark-org/embed/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "react": [
+        "./dist/react.d.ts"
+      ],
+      "vue": [
+        "./dist/vue.d.ts"
+      ],
+      "remark": [
+        "./dist/remark.d.ts"
+      ]
+    }
+  },
+  "unpkg": "./dist/animark-embed.global.js",
+  "jsdelivr": "./dist/animark-embed.global.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/react.d.ts",
+        "default": "./dist/react.js"
+      },
+      "require": {
+        "types": "./dist/react.d.cts",
+        "default": "./dist/react.cjs"
+      }
+    },
+    "./vue": {
+      "import": {
+        "types": "./dist/vue.d.ts",
+        "default": "./dist/vue.js"
+      },
+      "require": {
+        "types": "./dist/vue.d.cts",
+        "default": "./dist/vue.cjs"
+      }
+    },
+    "./remark": {
+      "import": {
+        "types": "./dist/remark.d.ts",
+        "default": "./dist/remark.js"
+      },
+      "require": {
+        "types": "./dist/remark.d.cts",
+        "default": "./dist/remark.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/index.cjs",
+    "./dist/animark-embed.global.js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.25.12",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.47"
+  }
+}
