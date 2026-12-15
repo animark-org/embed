@@ -16,7 +16,7 @@
   ],
   "license": "ISC",
   "author": "Animark",
-  "homepage": "https://github.com/animark-org/embed#readme",
+  "homepage": "https://www.animark.org",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/animark-org/embed.git"
@@ -101,6 +101,8 @@
     "access": "public"
   },
   "scripts": {
+    "sync-catalog": "node scripts/sync-catalog.mjs",
+    "check-catalog": "node scripts/sync-catalog.mjs --check",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

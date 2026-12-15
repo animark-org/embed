@@ -63,12 +63,12 @@ embed.destroy();
 | `dsl` | `dsl` | Inline DSL (used when neither `share` nor `template` is set) |
 | `theme` | `theme` | `light`, `dark` or `auto` (follows the reader's system) |
 | `height` | `height` | Fixed height. Omit it to auto-resize: the frame follows the diagram's height |
-| `chaos` | `chaos` | Start with Chaos Sim on |
+| `chaos` | `chaos` | Start with Chaos Sim on. Inline DSL of a type without Chaos Sim (anything but the 16 graph types and `sequence`) ignores it |
 | `controls="false"` | `controls: false` | Hide the interactive canvas controls |
 | `autoplay="false"` | `autoPlay: false` | Show the finished diagram without animating in |
 | `base-url` | `baseUrl` | Another Animark deployment (`http` or `https`). Default `https://www.animark.org` |
 | | `lazy` | Default `true`: load when the diagram approaches the viewport |
-| | `title`, `onReady`, `onResize` | iframe name and callbacks |
+| | `title`, `onReady`, `onResize`, `onError` | iframe name and callbacks |
 
 ### Events
 
@@ -77,7 +77,13 @@ embed.destroy();
 | option / React prop | `onReady()` | The frame has started and received its settings |
 | option / React prop | `onResize(height)` | The diagram reported a new height (also with a fixed `height`) |
 | `<animark-diagram>` | `animark:resize` DOM event, `detail.height` | Same, bubbles |
-| Vue component | `@ready`, `@resize` | Same |
+| option / React prop | `onError({ code, status?, message })` | Load timeout, network failure or an error reported by the frame (401 / 402 / 403 / 404 / 429). A message is also shown in place of the diagram |
+| `<animark-diagram>` | `animark:error` DOM event, `detail` = the error | Same, bubbles |
+| Vue component | `@ready`, `@resize`, `@error` | Same |
+
+### Diagram types
+
+`DIAGRAM_TYPES`, the `DiagramType` union and the `@pin` / Chaos Sim lists (`PIN_SUPPORTED_TYPES`, `CHAOS_SUPPORTED_TYPES`, ...) are generated from Animark's `diagrams-manifest.json`; `detectDiagramType(dsl)` and `supportsChaos(type)` use them.
 
 ## React
 
@@ -88,6 +94,8 @@ export function Architecture({ dsl }: { dsl: string }) {
   return <AnimarkDiagram dsl={dsl} theme="auto" />;
 }
 ```
+
+The package can be imported on the server (Next.js, Remix, Astro): nothing touches `window` until a diagram is created in the browser. In Next.js, `AnimarkDiagram` is already marked `"use client"`.
 
 ## Vue 3
 
@@ -206,6 +214,7 @@ For a hand-written integration, load `/embed?mode=inline&embedId=my-id` and exch
 | page → frame | `animark:init` | `dsl`, `theme`, `chaos`, `controls`, `autoPlay` |
 | page → frame | `animark:set-dsl` / `animark:set-theme` / `animark:set-chaos` | `dsl` / `theme` / `enabled` |
 | frame → page | `animark:resize` | `height` |
+| frame → page | `animark:error` | `status` (optional), `message` (optional) |
 
 ```js
 window.addEventListener("message", (event) => {
@@ -234,7 +243,10 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npm run check-catalog   # needs ../animark-web (or ANIMARK_WEB_DIR)
 ```
+
+After the diagram catalog changes in animark-web, run `npm run sync-catalog` and commit `src/catalog.generated.ts`.
 
 To release, update `CHANGELOG.md` and the version in `package.json`, then push a matching `v*` tag.
 

@@ -1,11 +1,48 @@
 // Framework-free embed runtime: createAnimarkEmbed() and the <animark-diagram> element. Renders nothing itself,
 // the diagram is drawn by the Animark /embed page inside an iframe.
+import { CHAOS_SUPPORTED_TYPES, DIAGRAM_TYPES, type DiagramType } from "./catalog.generated.js";
 import { parseFrameMessage, serializeMessage, type EmbedTheme, type HostMessage } from "./protocol.js";
 
 export type { EmbedSettings, EmbedTheme, FrameMessage, HostMessage } from "./protocol.js";
+export type { EmbedTheme as DiagramTheme } from "./protocol.js";
+export {
+  CHAOS_GRAPH_TYPES,
+  CHAOS_SEQUENCE_TYPES,
+  CHAOS_SUPPORTED_TYPES,
+  DIAGRAM_TYPES,
+  PIN_CURVED_TYPES,
+  PIN_ORTHOGONAL_TYPES,
+  PIN_SUPPORTED_TYPES,
+  type DiagramType,
+} from "./catalog.generated.js";
+
+/** Reads the diagram type from the first line of a DSL text; null when it is not a known type */
+export function detectDiagramType(dsl: string | undefined): DiagramType | null {
+  const header = (dsl ?? "").trimStart().split(/[\s:{]/, 1)[0].toLowerCase();
+  return (DIAGRAM_TYPES as readonly string[]).includes(header) ? (header as DiagramType) : null;
+}
+
+/** True when Chaos Sim can run on this diagram type (graph diagrams and sequence) */
+export function supportsChaos(type: DiagramType): boolean {
+  return (CHAOS_SUPPORTED_TYPES as readonly string[]).includes(type);
+}
+
+/** Inline DSL of a known type without Chaos Sim never gets the control; shared / template frames decide for themselves */
+function chaosAllowed(options: AnimarkEmbedOptions): boolean {
+  if (options.share || options.template) return true;
+  const type = detectDiagramType(options.dsl);
+  return type === null || supportsChaos(type);
+}
 
 export const DEFAULT_BASE_URL = "https://www.animark.org";
 const DEFAULT_HEIGHT = 480;
+const ERROR_TEXT: Record<number, string> = {
+  401: "Sign in to view this diagram.",
+  402: "This diagram is unavailable: plan limit reached.",
+  403: "You do not have access to this diagram.",
+  404: "This diagram was not found.",
+  429: "Too many requests. Try again shortly.",
+};
 /** The frame reports ready once its app has started; if it never does, drop the skeleton anyway */
 const SKELETON_FALLBACK_MS = 10_000;
 
@@ -30,7 +67,27 @@ export interface AnimarkEmbedOptions {
   lazy?: boolean;
   onReady?: () => void;
   onResize?: (height: number) => void;
+  /** Network failure, load timeout or an error reported by the frame (401 / 403 / 404 / 429 / 402 ...) */
+  onError?: (error: EmbedError) => void;
 }
+
+export type EmbedOptions = AnimarkEmbedOptions;
+
+export interface EmbedError {
+  code: "timeout" | "network" | "frame";
+  /** HTTP-like status reported by the frame, when there is one */
+  status?: number;
+  message: string;
+}
+
+/** Everything the SDK reports to the host */
+export type EmbedEvent =
+  | { type: "ready" }
+  | { type: "resize"; height: number }
+  | { type: "error"; error: EmbedError };
+
+/** Heights that differ by less than this are ignored: prevents resize feedback loops */
+const RESIZE_THRESHOLD = 2;
 
 export interface AnimarkEmbed {
   readonly embedId: string;
@@ -63,7 +120,7 @@ export function buildEmbedUrl(options: AnimarkEmbedOptions, embedId: string): st
   else q.set("mode", "inline");
   q.set("embedId", embedId);
   if (options.theme) q.set("theme", options.theme);
-  if (options.chaos) q.set("chaos", "1");
+  if (options.chaos && chaosAllowed(options)) q.set("chaos", "1");
   if (options.controls === false) q.set("controls", "0");
   if (options.autoPlay === false) q.set("autoplay", "0");
   return url.toString();
@@ -95,6 +152,27 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
   let destroyed = false;
   let observer: IntersectionObserver | null = null;
   let fallback: ReturnType<typeof setTimeout> | undefined;
+  let notice: HTMLElement | null = null;
+  let lastHeight = 0;
+
+  const fail = (error: EmbedError) => {
+    if (destroyed) return;
+    skeleton.remove();
+    if (!notice) {
+      // textContent only: error text never goes through innerHTML
+      notice = document.createElement("div");
+      notice.setAttribute("data-animark-error", "");
+      notice.setAttribute("role", "alert");
+      notice.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font:14px system-ui,sans-serif;color:#64748b;border-radius:12px;background:rgba(148,163,184,0.16);";
+      root.appendChild(notice);
+    }
+    notice.textContent = error.message;
+    try {
+      current.onError?.(error);
+    } catch {
+      // a throwing host callback must not break the SDK
+    }
+  };
 
   const post = (message: HostMessage) => {
     if (ready) iframe?.contentWindow?.postMessage(serializeMessage(message), origin);
@@ -106,7 +184,7 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
       embedId,
       dsl: current.share || current.template ? undefined : current.dsl,
       theme: current.theme,
-      chaos: current.chaos,
+      chaos: current.chaos && chaosAllowed(current) ? true : current.chaos === undefined ? undefined : false,
       controls: current.controls,
       autoPlay: current.autoPlay,
     });
@@ -116,12 +194,22 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
     if (!iframe || event.source !== iframe.contentWindow || event.origin !== origin) return;
     const message = parseFrameMessage(event.data, embedId);
     if (!message) return;
+    clearTimeout(fallback);
+    if (message.type === "animark:error") {
+      const status = message.status;
+      fail({ code: "frame", status, message: message.message || ERROR_TEXT[status ?? 0] || "This diagram could not be loaded." });
+      return;
+    }
     skeleton.remove();
     if (message.type === "animark:ready") {
       ready = true;
+      notice?.remove();
+      notice = null;
       sendInit();
       current.onReady?.();
     } else {
+      if (Math.abs(message.height - lastHeight) < RESIZE_THRESHOLD) return;
+      lastHeight = message.height;
       if (!fixedHeight) root.style.height = `${Math.ceil(message.height)}px`;
       current.onResize?.(message.height);
     }
@@ -138,8 +226,11 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
     iframe.style.cssText = "position:relative;display:block;width:100%;height:100%;border:0;";
     iframe.addEventListener("load", () => {
       clearTimeout(fallback);
-      fallback = setTimeout(() => skeleton.remove(), SKELETON_FALLBACK_MS);
+      fallback = setTimeout(() => {
+        if (!ready) fail({ code: "timeout", message: "The diagram did not respond in time." });
+      }, SKELETON_FALLBACK_MS);
     });
+    iframe.addEventListener("error", () => fail({ code: "network", message: "The diagram could not be loaded." }));
     iframe.src = buildEmbedUrl(current, embedId);
     root.appendChild(iframe);
   };
@@ -161,11 +252,13 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
       const switching = !!(current.share || current.template);
       if (!switching && current.dsl === dsl) return;
       current.dsl = dsl;
+      if (!chaosAllowed(current)) post({ type: "animark:set-chaos", embedId, enabled: false });
       if (switching) {
         // A shared / template frame only shows its own document: reload it as an inline frame
         current.share = undefined;
         current.template = undefined;
         ready = false;
+        lastHeight = 0;
         if (iframe) iframe.src = buildEmbedUrl(current, embedId);
         return;
       }
@@ -178,6 +271,7 @@ export function createAnimarkEmbed(container: HTMLElement, options: AnimarkEmbed
     },
     setChaosMode(enabled) {
       current.chaos = enabled;
+      if (enabled && !chaosAllowed(current)) return;
       post({ type: "animark:set-chaos", embedId, enabled });
     },
     destroy() {
@@ -247,6 +341,7 @@ export function defineAnimarkElement(): void {
         autoPlay: flag(this.getAttribute("autoplay")),
         baseUrl: this.getAttribute("base-url") ?? undefined,
         onResize: (height) => this.dispatchEvent(new CustomEvent("animark:resize", { detail: { height }, bubbles: true })),
+        onError: (error) => this.dispatchEvent(new CustomEvent("animark:error", { detail: error, bubbles: true })),
       });
     }
 

@@ -33,3 +33,10 @@ describe("postMessage envelope", () => {
     expect(parseHostMessage({ source: "animark", embedId: "a", type: "animark:init", theme: "neon", chaos: 1, extra: "x" }, "a")).toEqual({ type: "animark:init", embedId: "a" });
   });
 });
+
+describe("animark:error frame message", () => {
+  it("accepts a valid status and truncates the message", () => {
+    expect(parseFrameMessage({ source: "animark", embedId: "a", type: "animark:error", status: 403, message: "x".repeat(500) }, "a")).toEqual({ type: "animark:error", embedId: "a", status: 403, message: "x".repeat(300) });
+    expect(parseFrameMessage({ source: "animark", embedId: "a", type: "animark:error", status: "oops" }, "a")).toEqual({ type: "animark:error", embedId: "a" });
+  });
+});

@@ -1,7 +1,7 @@
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
-import { createAnimarkEmbed, type AnimarkEmbed as AnimarkEmbedHandle, type EmbedTheme } from "./index.js";
+import { createAnimarkEmbed, type AnimarkEmbed as AnimarkEmbedHandle, type EmbedError, type EmbedTheme } from "./index.js";
 
-export type { EmbedTheme } from "./index.js";
+export type { EmbedError, EmbedTheme } from "./index.js";
 
 export const AnimarkDiagram = defineComponent({
   name: "AnimarkDiagram",
@@ -22,6 +22,7 @@ export const AnimarkDiagram = defineComponent({
   emits: {
     ready: () => true,
     resize: (height: number) => height > 0,
+    error: (error: EmbedError) => !!error,
   },
   setup(props, { emit }) {
     const host = ref<HTMLElement | null>(null);
@@ -29,7 +30,7 @@ export const AnimarkDiagram = defineComponent({
 
     const mount = () => {
       if (!host.value) return;
-      embed = createAnimarkEmbed(host.value, { ...props, onReady: () => emit("ready"), onResize: (height) => emit("resize", height) });
+      embed = createAnimarkEmbed(host.value, { ...props, onReady: () => emit("ready"), onResize: (height) => emit("resize", height), onError: (error) => emit("error", error) });
     };
     const unmount = () => {
       embed?.destroy();

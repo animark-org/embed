@@ -25,7 +25,8 @@ export type HostMessage =
 /** Frame → host page */
 export type FrameMessage =
   | { type: "animark:ready"; embedId: string }
-  | { type: "animark:resize"; embedId: string; height: number };
+  | { type: "animark:resize"; embedId: string; height: number }
+  | { type: "animark:error"; embedId: string; status?: number; message?: string };
 
 const EMBED_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -75,6 +76,12 @@ export function parseFrameMessage(data: unknown, embedId: string): FrameMessage 
   if (m.type === "animark:ready") return { type: m.type, embedId };
   if (m.type === "animark:resize" && typeof m.height === "number" && Number.isFinite(m.height) && m.height > 0 && m.height <= MAX_FRAME_HEIGHT) {
     return { type: m.type, embedId, height: m.height };
+  }
+  if (m.type === "animark:error") {
+    const message: FrameMessage = { type: "animark:error", embedId };
+    if (typeof m.status === "number" && Number.isInteger(m.status) && m.status >= 100 && m.status <= 599) message.status = m.status;
+    if (typeof m.message === "string") message.message = m.message.slice(0, 300);
+    return message;
   }
   return null;
 }

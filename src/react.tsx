@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createAnimarkEmbed, type AnimarkEmbed, type AnimarkEmbedOptions } from "./index.js";
 
-export type { AnimarkEmbed, AnimarkEmbedOptions, EmbedTheme } from "./index.js";
+export type { AnimarkEmbed, AnimarkEmbedOptions, DiagramTheme, EmbedError, EmbedEvent, EmbedOptions, EmbedTheme } from "./index.js";
 
 export interface AnimarkDiagramProps extends AnimarkEmbedOptions {
   className?: string;
@@ -22,6 +22,7 @@ export function AnimarkDiagram({ className, style, ...options }: AnimarkDiagramP
       ...latest.current,
       onReady: () => latest.current.onReady?.(),
       onResize: (h) => latest.current.onResize?.(h),
+      onError: (e) => latest.current.onError?.(e),
     });
     embed.current = instance;
     return () => {
