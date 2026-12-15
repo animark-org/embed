@@ -1,6 +1,6 @@
 {
   "name": "@animark-org/embed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Embed interactive Animark diagrams in any page: web component, React, Vue and Markdown plugins",
   "keywords": [
     "animark",

@@ -103,9 +103,9 @@ describe("error fallback", () => {
 
 describe("package metadata", () => {
   const pkg = JSON.parse(readFileSync(path.join(pkgDir, "package.json"), "utf8"));
-  it("is the v1.0.0 public package", () => {
+  it("is the v1.1.0 public package", () => {
     expect(pkg.name).toBe("@animark-org/embed");
-    expect(pkg.version).toBe("1.0.0");
+    expect(pkg.version).toBe("1.1.0");
     expect(pkg.homepage).toBe("https://www.animark.org");
     expect(pkg.license).toBe("ISC");
     expect(pkg.files).toEqual(["dist", "README.md", "CHANGELOG.md", "LICENSE"]);
@@ -118,7 +118,7 @@ describe("package metadata", () => {
       for (const c of Object.values(conditions as Record<string, Record<string, string>>)) expect(Object.keys(c)[0]).toBe("types");
     }
   });
-  it("changelog documents 1.0.0", () => {
-    expect(readFileSync(path.join(pkgDir, "CHANGELOG.md"), "utf8")).toMatch(/## 1\.0\.0/);
+  it("changelog documents 1.1.0", () => {
+    expect(readFileSync(path.join(pkgDir, "CHANGELOG.md"), "utf8")).toMatch(/## 1\.1\.0/);
   });
 });
