@@ -4,6 +4,8 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
 
 Flow: tag pushed → job `verify` (tag matches `package.json`, typecheck, tests, build, `npm pack --dry-run`, `npm run check-catalog-live`) → **approval** → job `publish` (`npm publish --provenance`, then the GitHub Release).
 
+The publish job uses Node 24 (22.14 or newer is required) and npm 11.5.1 or newer, and both are checked in the job. `setup-node` is given `registry-url: 'https://registry.npmjs.org'` (npm needs it for the OIDC exchange) and `package-manager-cache: false`. `setup-node` then exports a placeholder `NODE_AUTH_TOKEN`; that is allowed. The job fails if a real `NODE_AUTH_TOKEN` or `NPM_TOKEN` is present, or if the workflow references the `NPM_TOKEN` secret. `package.json` `repository.url` must be `git+https://github.com/animark-org/embed.git` (same case as the repository) or provenance and trusted publishing are rejected.
+
 ## One-time setup
 
 ### 1. Trusted Publisher on npmjs.com
