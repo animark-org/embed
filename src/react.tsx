@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createAnimarkEmbed, type AnimarkEmbed, type AnimarkEmbedOptions } from "./index.js";
 
-export type { AnimarkEmbed, AnimarkEmbedOptions, DiagramTheme, EmbedError, EmbedEvent, EmbedOptions, EmbedTheme } from "./index.js";
+export type { AnimarkEmbed, AnimarkEmbedOptions, DiagramTheme, EmbedError, EmbedEvent, EmbedLocale, EmbedOptions, EmbedTheme } from "./index.js";
 
 export interface AnimarkDiagramProps extends AnimarkEmbedOptions {
   className?: string;
@@ -13,7 +13,7 @@ export function AnimarkDiagram({ className, style, ...options }: AnimarkDiagramP
   const embed = useRef<AnimarkEmbed | null>(null);
   const latest = useRef(options);
   latest.current = options;
-  const { share, template, baseUrl, height, controls, autoPlay, lazy, title, dsl, theme, chaos } = options;
+  const { share, template, baseUrl, locale, height, controls, autoPlay, lazy, title, dsl, theme, chaos } = options;
 
   // These options shape the iframe itself, so changing one recreates it
   useEffect(() => {
@@ -29,7 +29,7 @@ export function AnimarkDiagram({ className, style, ...options }: AnimarkDiagramP
       instance.destroy();
       embed.current = null;
     };
-  }, [share, template, baseUrl, height, controls, autoPlay, lazy, title]);
+  }, [share, template, baseUrl, locale, height, controls, autoPlay, lazy, title]);
 
   useEffect(() => {
     if (dsl !== undefined && !share && !template) embed.current?.setDsl(dsl);

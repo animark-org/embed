@@ -1,7 +1,7 @@
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
-import { createAnimarkEmbed, type AnimarkEmbed as AnimarkEmbedHandle, type EmbedError, type EmbedTheme } from "./index.js";
+import { createAnimarkEmbed, type AnimarkEmbed as AnimarkEmbedHandle, type EmbedError, type EmbedLocale, type EmbedTheme } from "./index.js";
 
-export type { EmbedError, EmbedTheme } from "./index.js";
+export type { EmbedError, EmbedLocale, EmbedTheme } from "./index.js";
 
 export const AnimarkDiagram = defineComponent({
   name: "AnimarkDiagram",
@@ -10,6 +10,7 @@ export const AnimarkDiagram = defineComponent({
     template: { type: String, default: undefined },
     dsl: { type: String, default: undefined },
     theme: { type: String as PropType<EmbedTheme>, default: undefined },
+    locale: { type: String as PropType<EmbedLocale>, default: undefined },
     height: { type: [Number, String], default: undefined },
     // Vue casts an absent Boolean prop to false; default undefined keeps "not set"
     chaos: { type: Boolean, default: undefined },
@@ -40,7 +41,7 @@ export const AnimarkDiagram = defineComponent({
     onMounted(mount);
     onBeforeUnmount(unmount);
     watch(
-      () => [props.share, props.template, props.baseUrl, props.height, props.controls, props.autoPlay, props.lazy, props.title],
+      () => [props.share, props.template, props.baseUrl, props.locale, props.height, props.controls, props.autoPlay, props.lazy, props.title],
       () => {
         unmount();
         mount();

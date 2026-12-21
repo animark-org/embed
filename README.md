@@ -62,11 +62,12 @@ embed.destroy();
 | `template` | `template` | Slug of a built-in template |
 | `dsl` | `dsl` | Inline DSL (used when neither `share` nor `template` is set) |
 | `theme` | `theme` | `light`, `dark` or `auto` (follows the reader's system) |
+| `locale` | `locale` | `en` or `zh-CN`: language of the frame's own text and canvas. Omit it to let the frame decide. Sent as the `locale` URL parameter and in `animark:init`; changing it reloads the frame. Needs an `/embed` build that reads `locale` (older frames ignore it); other values are dropped |
 | `height` | `height` | Fixed height. Omit it to auto-resize: the frame follows the diagram's height |
 | `chaos` | `chaos` | Start with Chaos Sim on. Inline DSL of a type without Chaos Sim (anything but the 16 graph types and `sequence`) ignores it |
 | `controls="false"` | `controls: false` | Hide the interactive canvas controls |
 | `autoplay="false"` | `autoPlay: false` | Show the finished diagram without animating in |
-| `base-url` | `baseUrl` | Another Animark deployment (`http` or `https`). Default `https://www.animark.org` |
+| `base-url` | `baseUrl` | Another Animark deployment (`http` or `https`). Default `https://www.animark.org`. Must not have the same origin as your page, see [Security](#security-and-privacy) |
 | | `lazy` | Default `true`: load when the diagram approaches the viewport |
 | | `title`, `onReady`, `onResize`, `onError` | iframe name and callbacks |
 
@@ -77,7 +78,7 @@ embed.destroy();
 | option / React prop | `onReady()` | The frame has started and received its settings |
 | option / React prop | `onResize(height)` | The diagram reported a new height (also with a fixed `height`) |
 | `<animark-diagram>` | `animark:resize` DOM event, `detail.height` | Same, bubbles |
-| option / React prop | `onError({ code, status?, message })` | Load timeout, network failure or an error reported by the frame (401 / 402 / 403 / 404 / 429). A message is also shown in place of the diagram |
+| option / React prop | `onError({ code, status?, message })` | `code` is `timeout`, `network`, `frame` (the frame reported `status` 404, 429 or 503), `same-origin` or `config` (a refused `baseUrl`, no iframe is created). A message is also shown in place of the diagram |
 | `<animark-diagram>` | `animark:error` DOM event, `detail` = the error | Same, bubbles |
 | Vue component | `@ready`, `@resize`, `@error` | Same |
 
@@ -192,7 +193,7 @@ The default output is an MDX element. For a plain `remark` → `rehype` pipeline
 unified().use(remarkParse).use(remarkAnimarkEmbed, { format: "html" }).use(remarkRehype, { allowDangerousHtml: true });
 ```
 
-Plugin options: `format` (`"mdx"` or `"html"`), `theme`, `height`, `baseUrl`.
+Plugin options: `format` (`"mdx"` or `"html"`), `theme`, `locale`, `height`, `baseUrl`.
 
 ## Without JavaScript from this package
 
@@ -206,15 +207,15 @@ A public share link can be embedded with a plain iframe:
 
 ### Frame messages
 
-For a hand-written integration, load `/embed?mode=inline&embedId=my-id` and exchange messages that carry `source: "animark"` and the same `embedId`:
+For a hand-written integration, load `/embed?mode=inline&embedId=my-id` (URL parameters are lower case: `autoplay`, `controls`, `chaos`, `theme`, `locale`; the `animark:init` field is `autoPlay`) and exchange messages that carry `source: "animark"` and the same `embedId`:
 
 | Direction | `type` | Fields |
 | --- | --- | --- |
 | frame → page | `animark:ready` | |
-| page → frame | `animark:init` | `dsl`, `theme`, `chaos`, `controls`, `autoPlay` |
+| page → frame | `animark:init` | `dsl`, `theme`, `locale`, `chaos`, `controls`, `autoPlay` |
 | page → frame | `animark:set-dsl` / `animark:set-theme` / `animark:set-chaos` | `dsl` / `theme` / `enabled` |
 | frame → page | `animark:resize` | `height` |
-| frame → page | `animark:error` | `status` (optional), `message` (optional) |
+| frame → page | `animark:error` | `status` (the hosted `/embed` sends 404, 429 or 503; no `message`), `message` (optional, reserved) |
 
 ```js
 window.addEventListener("message", (event) => {
@@ -233,7 +234,8 @@ window.addEventListener("message", (event) => {
 - **Inline DSL** is handed from your page to the iframe with `postMessage` in the browser. This package does not put it in the URL or upload it.
 - **Shared diagrams.** `share` only loads diagrams that their owner has made public.
 - **Message checks.** The SDK accepts messages only from its own iframe, from the `baseUrl` origin and with its instance id, and posts only to that origin.
-- **Sandbox.** The iframe is created with `sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"`. Do not point `baseUrl` at a server you do not trust, or at your page's own origin.
+- **Sandbox.** The iframe is created with `sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"`. Do not point `baseUrl` at a server you do not trust.
+- **Same origin is refused.** `allow-same-origin` on a frame that shares your page's origin lets the frame remove its own sandbox. When `baseUrl` (relative values resolved against your page) has the same origin as your page (same scheme, host and port), no iframe is created: `onError` receives `{ code: "same-origin", message }` and the message is shown in place of the diagram. Fix it by using another origin: a different host or port (in local development run Animark on a different port than your dev server). Other hosts, subdomains and other ports are allowed; so is a page with an opaque origin (`file:`, sandboxed). A `baseUrl` with a username or password is refused too (`code: "config"`). Note that a page served from `https://www.animark.org` itself cannot use the default `baseUrl`. The SDK can only check the URL it builds: a server that redirects to your origin is not detected.
 - **Content Security Policy.** If your site sends one, allow the Animark origin in `frame-src`.
 
 ## Development
@@ -244,12 +246,13 @@ npm run typecheck
 npm test
 npm run build
 npm run check-catalog   # needs ../animark-web (or ANIMARK_WEB_DIR)
+npm run check-catalog-live   # compares with list_diagram_types on https://www.animark.org/api/mcp (network; release workflow only)
 ```
 
 After the diagram catalog changes in animark-web, run `npm run sync-catalog` and commit `src/catalog.generated.ts`.
 
-To release, update `CHANGELOG.md` and the version in `package.json`, then push a matching `v*` tag.
+To release, update `CHANGELOG.md` and the version in `package.json`, then push a matching `v*` tag. See [docs/RELEASE.md](docs/RELEASE.md).
 
 ## License
 
-ISC
+[MIT](LICENSE)
