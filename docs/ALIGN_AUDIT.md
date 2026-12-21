@@ -66,8 +66,8 @@
 | c | **locale** | URL 与 init 都没有 | `protocol.ts` 没有 | 双方都缺（已定要加，方案见 §3） |
 | d | **错误码 401 / 402 / 403** | 帧**从不发出**（匿名只读公开内容，没有鉴权 / 计划限额路径） | `README.md:80` 声称帧会报 401 / 402 / 403；`src/index.ts:40-42` 有对应文案；`:70` 注释同 | **不一致**：这三个是死代码 / 夸大的文档 |
 | e | **错误码 503** | 帧会发（读库故障） | `ERROR_TEXT`（`src/index.ts:39-45`）没有 503，落到通用文案 "This diagram could not be loaded."（`:200`）；README 的 401/402/403/404/429 列表漏了 503 | **不一致** |
-| f | `message` 字段 | 帧从不发 | `FrameMessage` 有 `message?`（`protocol.ts:29`），SDK 优先用它（`index.ts:200`） | 无冲突，仅对 /embed 是预留字段；README `:218` 的表没说明这一点 |
-| g | URL `autoplay` vs 消息 `autoPlay` | 参数小写，消息驼峰 | SDK 同样区分（`index.ts:125` 对 `protocol.ts:15`） | 一致，但 README `:217`/`:208-216` 表里只写了 `autoPlay`，没说 URL 参数是 `autoplay` |
+| f | `message` 字段 | 帧从不发 | `FrameMessage` 有 `message?`（`protocol.ts:29`），SDK 优先用它（`index.ts:200`） | 无冲突，仅对 /embed 是预留字段；README `:217` 的表没说明这一点 |
+| g | URL `autoplay` vs 消息 `autoPlay` | 参数小写，消息驼峰 | SDK 同样区分（`index.ts:125` 对 `protocol.ts:15`） | 一致，但 README `:214` 的表里只写了 `autoPlay`，没说 URL 参数是 `autoplay` |
 | h | `/embed/<slug>` 路径短写法 | 支持 | SDK、README 均未使用或提及 | 文档缺项（不是错误） |
 | i | `mode` 取值 | 只认 `inline` | SDK 只发 `inline`（`index.ts:120`） | 一致 |
 | j | 无效 `theme` 参数 | 忽略，回落文档自带主题或 light（`EmbedDiagramViewer.tsx:99`） | SDK 只发合法值 | 一致 |
