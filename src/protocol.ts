@@ -5,6 +5,8 @@ export const MAX_DSL_LENGTH = 100_000;
 export const MAX_FRAME_HEIGHT = 20_000;
 
 export type EmbedTheme = "light" | "dark" | "auto";
+/** UI and canvas language of the frame. Needs an /embed build that reads `locale`; older frames ignore it. */
+export type EmbedLocale = "en" | "zh-CN";
 
 export interface EmbedSettings {
   theme?: EmbedTheme;
@@ -13,6 +15,7 @@ export interface EmbedSettings {
   /** Show the floating canvas controls */
   controls?: boolean;
   autoPlay?: boolean;
+  locale?: EmbedLocale;
 }
 
 /** Host page → frame */
@@ -32,6 +35,7 @@ const EMBED_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const isEmbedId = (v: unknown): v is string => typeof v === "string" && EMBED_ID.test(v);
 export const isEmbedTheme = (v: unknown): v is EmbedTheme => v === "light" || v === "dark" || v === "auto";
+export const isEmbedLocale = (v: unknown): v is EmbedLocale => v === "en" || v === "zh-CN";
 const isDsl = (v: unknown): v is string => typeof v === "string" && v.length <= MAX_DSL_LENGTH;
 
 export function serializeMessage(message: HostMessage | FrameMessage): Record<string, unknown> {
@@ -57,6 +61,7 @@ export function parseHostMessage(data: unknown, embedId: string): HostMessage | 
       if (typeof m.chaos === "boolean") message.chaos = m.chaos;
       if (typeof m.controls === "boolean") message.controls = m.controls;
       if (typeof m.autoPlay === "boolean") message.autoPlay = m.autoPlay;
+      if (isEmbedLocale(m.locale)) message.locale = m.locale;
       return message;
     }
     case "animark:set-dsl":

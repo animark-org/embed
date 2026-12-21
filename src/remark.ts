@@ -8,6 +8,7 @@ export interface AnimarkMarkdownOptions {
    */
   format?: "mdx" | "html";
   theme?: "light" | "dark" | "auto";
+  locale?: "en" | "zh-CN";
   height?: number;
   baseUrl?: string;
 }
@@ -26,6 +27,7 @@ const LANGUAGE = "animark";
 function attributesOf(dsl: string, options: AnimarkMarkdownOptions): [string, string][] {
   const out: [string, string][] = [["dsl", dsl]];
   if (options.theme) out.push(["theme", options.theme]);
+  if (options.locale) out.push(["locale", options.locale]);
   if (options.height) out.push(["height", String(options.height)]);
   if (options.baseUrl) out.push(["base-url", options.baseUrl]);
   return out;
