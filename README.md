@@ -4,6 +4,13 @@ Put interactive [Animark](https://www.animark.org) diagrams in any page: docs si
 
 The package contains no rendering engine. It creates a lazy-loaded, sandboxed iframe of `https://www.animark.org/embed` and talks to it with `postMessage`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/animark-org/embed/main/assets/readme/hero-dark.png">
+  <img alt="Entity-relationship diagram of a small online shop" src="https://raw.githubusercontent.com/animark-org/embed/main/assets/readme/hero-light.png">
+</picture>
+
+*A still image ([source](assets/readme/hero.animark), fictional example). An embedded diagram can be panned and zoomed.*
+
 ## Install
 
 ```bash
